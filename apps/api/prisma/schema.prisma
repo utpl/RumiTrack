@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,18 +7,176 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  password  String
-  role      Role     @default(USER)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
 }
 
-enum Role {
-  USER
+enum UserRole {
+  SUPER_ADMIN
   ADMIN
-  OWNER
+  VIEWER
+}
+
+enum MovementType {
+  IN
+  OUT
+  ADJ
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  SOFT_DELETE
+  RESTORE
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  plan      Plan     @default(FREE)
+  settings  Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users         User[]
+  brands        Brand[]
+  categories    Category[]
+  products      Product[]
+  stockEntries  StockEntry[]
+  auditLogs     AuditLog[]
+
+  @@index([slug])
+}
+
+model User {
+  id           String    @id @default(cuid())
+  tenantId     String
+  tenant       Tenant    @relation(fields: [tenantId], references: [id])
+  email        String
+  passwordHash String
+  role         UserRole  @default(VIEWER)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  stockMovements StockMovement[]
+  auditLogs      AuditLog[]
+
+  @@unique([tenantId, email])
+  @@index([tenantId])
+}
+
+model Brand {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  name      String
+  logoUrl   String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+
+  products  Product[]
+
+  @@unique([tenantId, name])
+  @@index([tenantId, deletedAt])
+}
+
+model Category {
+  id        String    @id @default(cuid())
+  tenantId  String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id])
+  name      String
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+
+  products  Product[]
+
+  @@unique([tenantId, name, parentId])
+  @@index([tenantId, deletedAt])
+}
+
+model Product {
+  id          String    @id @default(cuid())
+  tenantId    String
+  tenant      Tenant    @relation(fields: [tenantId], references: [id])
+  sku         String    @unique
+  name        String
+  description String?
+  brandId     String?
+  brand       Brand?    @relation(fields: [brandId], references: [id])
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id])
+  price       Float
+  cost        Float?
+  imageUrl    String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+
+  stockEntries StockEntry[]
+
+  @@index([tenantId, sku])
+  @@index([tenantId, deletedAt])
+  @@index([brandId])
+  @@index([categoryId])
+}
+
+model StockEntry {
+  id          String   @id @default(cuid())
+  tenantId    String
+  tenant      Tenant   @relation(fields: [tenantId], references: [id])
+  productId   String
+  product     Product  @relation(fields: [productId], references: [id])
+  warehouseId String
+  quantity    Int      @default(0)
+  minQuantity Int      @default(5)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  movements StockMovement[]
+
+  @@unique([productId, warehouseId])
+  @@index([productId])
+}
+
+model StockMovement {
+  id           String       @id @default(cuid())
+  tenantId     String
+  stockEntryId String
+  stockEntry   StockEntry   @relation(fields: [stockEntryId], references: [id])
+  type         MovementType
+  quantity     Int
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  reason       String?
+  createdAt    DateTime     @default(now())
+
+  @@index([stockEntryId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id         String      @id @default(cuid())
+  tenantId   String
+  tenant     Tenant      @relation(fields: [tenantId], references: [id])
+  userId     String
+  user       User        @relation(fields: [userId], references: [id])
+  action     AuditAction
+  entityType String
+  entityId   String
+  oldValue   Json?
+  newValue   Json?
+  createdAt  DateTime    @default(now())
+
+  @@index([tenantId, entityType, entityId])
+  @@index([createdAt])
 }
