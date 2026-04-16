@@ -1,0 +1,10 @@
+node_modules
+dist
+.next
+.turbo
+*.config.js
+*.config.mjs
+apps/web/.next
+packages/*/dist
+apps/*/dist
+apps/*/.next

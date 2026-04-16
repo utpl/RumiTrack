@@ -1,0 +1,6 @@
+.next
+dist
+node_modules
+.eslintrc.js
+*.config.js
+*.config.mjs

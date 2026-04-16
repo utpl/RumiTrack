@@ -11,13 +11,19 @@
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.4",
     "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "^22.15.3",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "eslint": "^9.39.1",
-    "typescript": "5.9.2"
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "globals": "^16.0.0",
+    "typescript": "5.9.2",
+    "typescript-eslint": "^8.58.1"
   },
   "dependencies": {
     "react": "^19.2.0",
